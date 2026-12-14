@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PharmaCare · Dashboard</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <!-- Chart.js 3 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <!-- inline fallback style (serves as dashboard.css) -->
+  <style>
+    /* === dashboard.css (embedded for single‑file completeness) === */
+    * { transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+    body {
+      background-color: #F8FAFC;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    /* sidear */
+    .sidebar {
+      background: #FFFFFF;
+      border-right: 1px solid #E2E8F0;
+      width: 280px;
+      transition: width 0.25s ease, margin 0.25s ease;
+      box-shadow: 4px 0 12px rgba(0,0,0,0.02);
+      z-index: 1030;
+    }
+    .sidebar.collapsed {
+      width: 80px;
+    }
+    .sidebar .nav-link {
+      color: #64748B;
+      border-radius: 10px;
+      margin: 4px 12px;
+      padding: 12px 16px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .sidebar .nav-link i { font-size: 1.3rem; width: 28px; color: #2563EB; }
+    .sidebar.collapsed .nav-link span { display: none; }
+    .sidebar.collapsed .nav-link { justify-content: center; padding: 12px 0; margin: 4px 16px; }
+    .sidebar .nav-link.active {
+      background: #2563EB10;
+      color: #2563EB;
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 #2563EB;
+    }
+    .sidebar .nav-link:hover:not(.active) { background: #F1F5F9; color: #1E293B; }
+    .submenu { list-style: none; padding-left: 2.8rem; }
+    .submenu .nav-link { padding: 8px 16px; font-size: 0.9rem; }
+    .sidebar.collapsed .submenu { display: none; }
+    /* tooltip bridge */
+    [data-bs-toggle="tooltip"] {  }
+    /* main content */
+    .main-content {
+      flex: 1;
+      margin-left: 280px;
+      transition: margin-left 0.25s ease;
+    }
+    .sidebar.collapsed + .main-content { margin-left: 80px; }
+    /* navbar */
+    .navbar-top {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 0.75rem 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .search-bar {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 40px;
+      padding: 0.5rem 1.2rem;
+      width: 320px;
+      font-size: 0.95rem;
+    }
+    .search-bar:focus { outline: none; border-color: #38BDF8; background: white; }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; background: #38BDF8; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    /* cards */
+    .stat-card {
+      background: #FFFFFF;
+      border: none;
+      border-radius: 24px;
+      padding: 1.5rem 1.2rem;
+      box-shadow: 0 8px 20px -6px rgba(0,0,0,0.05), 0 2px 4px 0 #E2E8F0;
+      transition: all 0.2s;
+      border: 1px solid #FFFFFF;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 30px -10px rgba(37,99,235,0.15);
+      border-color: #2563EB20;
+    }
+    .stat-icon { font-size: 2.8rem; color: #2563EB; opacity: 0.8; }
+    .trend-up { color: #16A34A; font-size: 0.9rem; font-weight: 500; }
+    .trend-down { color: #EF4444; }
+    /* alert panels */
+    .alert-panel {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 1.2rem;
+      border-left: 6px solid;
+      box-shadow: 0 6px 14px #E2E8F0;
+    }
+    .status-badge { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .status-green { background: #16A34A; }
+    .status-orange { background: #F59E0B; }
+    .status-red { background: #EF4444; }
+    /* quick action */
+    .quick-btn {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 40px;
+      padding: 0.8rem 1.5rem;
+      font-weight: 500;
+      color: #1E293B;
+    }
+    .quick-btn i { color: #2563EB; margin-right: 8px; }
+    .quick-btn:hover { background: #2563EB; color: white; border-color: #2563EB; }
+    .quick-btn:hover i { color: white; }
+    /* table */
+    .table-pharmacy {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 6px 16px #E2E8F0;
+    }
+    .table-pharmacy thead { background: #F1F5F9; color: #1E293B; font-weight: 600; }
+    .table-pharmacy tbody tr:hover { background: #F8FAFC; }
+    /* misc */
+    .loading-spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid #E2E8F0;
+      border-top-color: #2563EB;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .chart-container { background: white; border-radius: 24px; padding: 1.5rem; box-shadow: 0 6px 16px #E2E8F0; }
+    /* responsive */
+    @media (max-width: 991px) {
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; margin-left: -280px; }
+      .sidebar.show-mobile { margin-left: 0; }
+      .main-content { margin-left: 0 !important; }
+      .search-bar { width: 200px; }
+    }
+  </style>
+</head>
+<body class="d-flex">
+
+  <!-- SIDEBAR (collapsible) -->
+  <aside class="sidebar d-flex flex-column position-fixed h-100" id="pharmacySidebar">
+    <div class="p-3 d-flex align-items-center border-bottom" style="height: 80px;">
+      <i class="bi bi-capsule-pill me-2" style="font-size: 2rem; color: #2563EB;"></i>
+      <span class="fw-bold fs-5" style="color: #1E293B;">Pharma<span style="color: #2563EB;">Care</span></span>
+    </div>
+    <nav class="flex-column nav-pills flex-grow-1 py-3" style="overflow-y: auto;">
+      <!-- main menu with icons + labels, some with submenu demo -->
+      <a href="#" class="nav-link d-flex align-items-center active" data-bs-toggle="tooltip" title="Dashboard"><i class="bi bi-grid-1x2-fill me-3"></i><span>Dashboard</span></a>
+
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Medicine Management"><i class="bi bi-capsule me-3"></i><span>Medicine Management</span></a>
+
+      <!-- submenu sample (Inventory) -->
+      <div class="nav-link d-flex align-items-center" style="cursor: pointer;" onclick="toggleSubmenu(this)">
+        <i class="bi bi-box-seam me-3"></i><span>Inventory Management</span><i class="bi bi-chevron-down ms-auto"></i>
+      </div>
+      <ul class="submenu" style="display: block;">
+        <li><a href="#" class="nav-link"><i class="bi bi-dot me-2"></i>Stock Overview</a></li>
+        <li><a href="#" class="nav-link"><i class="bi bi-dot me-2"></i>Adjust Stock</a></li>
+      </ul>
+
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Suppliers"><i class="bi bi-truck me-3"></i><span>Suppliers</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Purchases"><i class="bi bi-cart-check me-3"></i><span>Purchases</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Sales / POS"><i class="bi bi-cash-coin me-3"></i><span>Sales / POS Billing</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Customers"><i class="bi bi-people me-3"></i><span>Customers</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Reports"><i class="bi bi-bar-chart-steps me-3"></i><span>Reports & Analytics</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Staff"><i class="bi bi-person-badge me-3"></i><span>Staff Management</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Accounting"><i class="bi bi-calculator me-3"></i><span>Accounting</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Notifications"><i class="bi bi-bell me-3"></i><span>Notifications</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Settings"><i class="bi bi-gear me-3"></i><span>Settings</span></a>
+      <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="tooltip" title="Super Admin"><i class="bi bi-shield-lock me-3"></i><span>Super Admin Panel</span></a>
+    </nav>
+    <div class="p-3 border-top small text-secondary d-none d-sm-block" style="white-space: nowrap;">v2.1 · Pharmacy</div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="mainContent">
+    <!-- TOP NAVIGATION -->
+    <nav class="navbar-top d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <button class="btn btn-light d-lg-none me-2" id="sidebarToggleMobile"><i class="bi bi-list"></i></button>
+        <button class="btn btn-light d-none d-lg-block me-3" id="sidebarToggle"><i class="bi bi-arrow-left-right"></i></button>
+        <div class="position-relative">
+          <i class="bi bi-search position-absolute top-50 translate-middle-y" style="left: 18px; color: #94A3B8;"></i>
+          <input type="text" class="search-bar ps-5" placeholder="Search medicines, invoices, customers...">
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div class="d-none d-md-block text-secondary" id="liveDateTime">loading...</div>
+        <div class="dropdown">
+          <a class="position-relative" href="#" id="notificationDropdown" data-bs-toggle="dropdown">
+            <i class="bi bi-bell fs-5" style="color: #1E293B;"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">3</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end p-2" style="width: 260px;">
+            <li><h6 class="dropdown-header">Notifications</h6></li>
+            <li><a class="dropdown-item" href="#"><span class="status-badge status-orange"></span> Low stock: Paracetamol</a></li>
+            <li><a class="dropdown-item" href="#"><span class="status-badge status-red"></span> 5 medicines expiring</a></li>
+            <li><a class="dropdown-item" href="#"><span class="status-badge status-green"></span> New order received</a></li>
+          </ul>
+        </div>
+        <div class="dropdown">
+          <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="userDropdown" data-bs-toggle="dropdown">
+            <div class="avatar">JD</div>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#"><i class="bi bi-person-circle me-2"></i>Profile</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- DASHBOARD CONTENT (cards, charts, tables) -->
+    <div class="p-3 p-xl-4" style="background: #F8FAFC;">
+      <!-- STATISTICS CARDS (6) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-capsule-pill stat-icon me-3"></i><div><h3 class="mb-0">2,485</h3><span class="text-secondary">Total Medicines</span><div class="trend-up"><i class="bi bi-arrow-up-short"></i>+3.2%</div></div></div></div>
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-cash-stack stat-icon me-3" style="color:#16A34A;"></i><div><h3 class="mb-0">$8,240</h3><span class="text-secondary">Today's Sales</span><div class="trend-up"><i class="bi bi-arrow-up-short"></i>+12%</div></div></div></div>
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-graph-up stat-icon me-3" style="color:#F59E0B;"></i><div><h3 class="mb-0">$64.2k</h3><span class="text-secondary">Monthly Revenue</span><div class="trend-up"><i class="bi bi-arrow-up-short"></i>+5.8%</div></div></div></div>
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-exclamation-triangle stat-icon me-3" style="color:#F59E0B;"></i><div><h3 class="mb-0">18</h3><span class="text-secondary">Low Stock</span><div class="trend-down"><i class="bi bi-arrow-down-short"></i>-2</div></div></div></div>
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-calendar-exclamation stat-icon me-3" style="color:#EF4444;"></i><div><h3 class="mb-0">9</h3><span class="text-secondary">Expired</span><div class="trend-down"><i class="bi bi-arrow-down-short"></i>-1</div></div></div></div>
+        <div class="col-6 col-xl-2 col-lg-4"><div class="stat-card d-flex align-items-center"><i class="bi bi-people stat-icon me-3" style="color:#2563EB;"></i><div><h3 class="mb-0">1,423</h3><span class="text-secondary">Total Customers</span><div class="trend-up"><i class="bi bi-arrow-up-short"></i>+22</div></div></div></div>
+      </div>
+
+      <!-- CHARTS + ALERT PANELS (row) -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+          <div class="chart-container mb-3">
+            <h6 class="mb-3 fw-semibold">📊 Daily & Monthly Sales (last 7 days)</h6>
+            <canvas id="dailySalesChart" style="max-height: 200px; width:100%;"></canvas>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6"><div class="chart-container"><h6 class="fw-semibold">💰 Monthly Revenue</h6><canvas id="monthlyRevenueChart" style="max-height: 160px;"></canvas></div></div>
+            <div class="col-md-6"><div class="chart-container"><h6 class="fw-semibold">💊 Top Selling Medicines</h6><canvas id="topMedsChart" style="max-height: 160px;"></canvas></div></div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <!-- Inventory alert panels -->
+          <div class="alert-panel mb-3 border-left-color" style="border-left-color: #F59E0B;">
+            <h6><i class="bi bi-exclamation-diamond me-2" style="color:#F59E0B;"></i> Low Stock (<=10 units)</h6>
+            <div class="d-flex justify-content-between"><span><span class="status-badge status-orange"></span> Paracetamol 500mg</span><span>8 left</span><span class="text-secondary">exp 12/24</span></div>
+            <div class="d-flex justify-content-between"><span><span class="status-badge status-orange"></span> Amoxicillin 250mg</span><span>5 left</span><span class="text-secondary">exp 03/25</span></div>
+            <div class="d-flex justify-content-between"><span><span class="status-badge status-red"></span> Ibuprofen 200mg</span><span>2 left</span><span class="text-secondary">exp 05/24</span></div>
+          </div>
+          <div class="alert-panel mb-3" style="border-left-color: #EF4444;">
+            <h6><i class="bi bi-calendar-week me-2" style="color:#EF4444;"></i> Expiring soon (<30d)</h6>
+            <div class="d-flex justify-content-between"><span><span class="status-badge status-red"></span> Cetirizine 10mg</span><span>45 pcs</span><span class="text-danger">exp 15/06/24</span></div>
+            <div class="d-flex justify-content-between"><span><span class="status-badge status-orange"></span> Metformin 500mg</span><span>120 pcs</span><span class="text-warning">exp 30/07/24</span></div>
+          </div>
+          <div class="alert-panel" style="border-left-color: #64748B;">
+            <h6><i class="bi bi-x-circle me-2" style="color:#EF4444;"></i> Out of Stock</h6>
+            <div><span class="status-badge status-red"></span> Aspirin 100mg · need reorder</div>
+            <div><span class="status-badge status-red"></span> Omeprazole 20mg · backorder</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY TABLE + QUICK ACTIONS -->
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="bg-white p-3 rounded-4 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="fw-semibold">📋 Recent activity</h5><span class="loading-spinner"></span></div>
+            <div class="table-responsive">
+              <table class="table table-pharmacy align-middle">
+                <thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Medicine</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>2025-03-15</td><td>INV-3421</td><td>Eleanor Chen</td><td>Amoxicillin</td><td>$42.50</td><td><span class="badge bg-success">Paid</span></td></tr>
+                  <tr><td>2025-03-15</td><td>INV-3422</td><td>Robert F.</td><td>Metformin</td><td>$23.90</td><td><span class="badge bg-warning">Pending</span></td></tr>
+                  <tr><td>2025-03-14</td><td>INV-3401</td><td>Clara Wong</td><td>Lisinopril</td><td>$67.20</td><td><span class="badge bg-success">Paid</span></td></tr>
+                  <tr><td>2025-03-14</td><td>INV-3398</td><td>David Kim</td><td>Atorvastatin</td><td>$91.30</td><td><span class="badge bg-success">Paid</span></td></tr>
+                  <tr><td>2025-03-13</td><td>INV-3387</td><td>Susan Baker</td><td>Albuterol</td><td>$34.75</td><td><span class="badge bg-danger">Refund</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="d-flex justify-content-between mt-2"><span class="text-secondary">1-5 of 28</span><div><i class="bi bi-chevron-left me-3"></i><i class="bi bi-chevron-right"></i></div></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+            <h5 class="mb-3">⚡ Quick actions</h5>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="quick-btn"><i class="bi bi-plus-circle"></i> Add Medicine</button>
+              <button class="quick-btn"><i class="bi bi-receipt"></i> Create Invoice</button>
+              <button class="quick-btn"><i class="bi bi-truck"></i> Add Supplier</button>
+              <button class="quick-btn"><i class="bi bi-cart-plus"></i> Purchase Order</button>
+              <button class="quick-btn"><i class="bi bi-eye"></i> View Inventory</button>
+            </div>
+            <hr>
+            <p class="small text-secondary mt-2"><i class="bi bi-info-circle"></i> Shortcuts for daily pharmacy workflow.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script>
+    // dashboard.js functionality
+    
+    // live datetime
+    function updateDateTime() {
+      const d = new Date();
+      document.getElementById('liveDateTime').innerText = d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+    }
+    setInterval(updateDateTime, 1000);
+
+    // sidebar collapse
+    const sidebar = document.getElementById('pharmacySidebar');
+    const main = document.getElementById('mainContent');
+    document.getElementById('sidebarToggle')?.addEventListener('click', function(e) {
+      sidebar.classList.toggle('collapsed');
+    });
+    document.getElementById('sidebarToggleMobile')?.addEventListener('click', function(e){
+      sidebar.classList.toggle('show-mobile');
+    });
+
+    // tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (el) { return new bootstrap.Tooltip(el); });
+
+    // submenu toggle
+    window.toggleSubmenu = function(el) {
+      let sub = el.nextElementSibling;
+      if (sub.style.display === 'none') sub.style.display = 'block'; else sub.style.display = 'none';
+    }
+
+    // CHARTS
+    window.onload = function() {
+      // daily sales
+      new Chart(document.getElementById('dailySalesChart'), {
+        type: 'line',
+        data: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], datasets: [{ label: 'Sales ($)', data: [5200, 6100, 5800, 7240, 8900, 10200, 8240], borderColor: '#2563EB', backgroundColor: '#2563EB20', tension: 0.2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+      // monthly revenue (bar)
+      new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'bar',
+        data: { labels: ['Jan','Feb','Mar','Apr'], datasets: [{ data: [45000, 52000, 59000, 64200], backgroundColor: '#16A34A' }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+      // top selling (doughnut)
+      new Chart(document.getElementById('topMedsChart'), {
+        type: 'doughnut',
+        data: { labels: ['Paracetamol', 'Amoxicillin', 'Ibuprofen', 'Omeprazole'], datasets: [{ data: [1240, 860, 720, 490], backgroundColor: ['#2563EB','#38BDF8','#F59E0B','#16A34A'] }] },
+        options: { cutout:'65%', plugins: { legend: { position: 'bottom' } } }
+      });
+    };
+
+    // hide mobile sidebar after click outside (simple)
+    document.addEventListener('click', function(e) {
+      if (window.innerWidth <= 991 && !sidebar.contains(e.target) && !e.target.closest('#sidebarToggleMobile')) {
+        sidebar.classList.remove('show-mobile');
+      }
+    });
+  </script>
+</body>
+</html>
